@@ -1,0 +1,85 @@
+import { useState } from "react";
+import { Button, EntitySelectTemplate, Match, Modal } from "rond";
+
+import type { Artifact } from "@/models";
+
+// Component
+import { ArtifactCard } from "@/components/ArtifactCard";
+import { EquippedSetStash, EquippedSetStashProps } from "./EquippedSetStash";
+
+type LoadoutType = "EQUIPPED" | "CUSTOM";
+
+const LOADOUT_TYPE_OPTIONS: Array<{ label: string; value: LoadoutType }> = [
+  { label: "Equipped Set", value: "EQUIPPED" },
+];
+
+export type LoadoutStashProps = {
+  onSelect?: EquippedSetStashProps["onSelectSet"];
+  onClose: () => void;
+};
+
+export function LoadoutStashCore({ onSelect, onClose }: LoadoutStashProps) {
+  const [selectedType, setSelectedType] = useState<LoadoutType>("EQUIPPED");
+  const [selectedArtifact, setSelectedArtifact] = useState<Artifact>();
+
+  const handleTypeSelect = (type: LoadoutType) => {
+    if (type !== selectedType) {
+      setSelectedType(type);
+    }
+  };
+
+  const handleSelectArtifact = (artifact?: Artifact) => {
+    setSelectedArtifact(artifact);
+  };
+
+  const handleSelectSet = (artifacts: Artifact[]) => {
+    onSelect?.(artifacts);
+  };
+
+  return (
+    <EntitySelectTemplate title="Artifact Loadouts" hasSearch onClose={onClose}>
+      {({ keyword }) => (
+        <div className="h-full flex flex-col overflow-hidden bg-dark-2">
+          <div className="flex space-x-4">
+            {LOADOUT_TYPE_OPTIONS.map((option) => {
+              return (
+                <Button
+                  key={option.value}
+                  variant={option.value === selectedType ? "active" : "default"}
+                  size="small"
+                  onClick={() => handleTypeSelect(option.value)}
+                >
+                  {option.label}
+                </Button>
+              );
+            })}
+          </div>
+
+          <div className="pt-3 grow flex space-x-2 hide-scrollbar">
+            <div className="min-w-72 grow hide-scrollbar">
+              <Match
+                value={selectedType}
+                cases={[
+                  {
+                    value: "EQUIPPED",
+                    render: (
+                      <EquippedSetStash
+                        keyword={keyword}
+                        onSelectArtifact={handleSelectArtifact}
+                        onSelectSet={handleSelectSet}
+                      />
+                    ),
+                  },
+                ]}
+              />
+            </div>
+
+            <ArtifactCard className="w-68 shrink-0" artifact={selectedArtifact} />
+          </div>
+        </div>
+      )}
+    </EntitySelectTemplate>
+  );
+}
+
+export const LoadoutStash = Modal.coreWrap(LoadoutStashCore, { preset: "large" });
